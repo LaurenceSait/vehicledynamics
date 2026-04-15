@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vehicle Dynamics — Level 2 Motor Vehicle</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0c0f14;color:#e8edf5;line-height:1.6;min-height:100vh;}
+.app{max-width:940px;margin:0 auto;padding:1.5rem 1rem 5rem;}
+
+/* ── HEADER ── */
+.header{border-radius:14px;padding:2rem 2rem 1.5rem;margin-bottom:1.5rem;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#0f1f0f 0%,#0d1a2e 60%,#1a0d2e 100%);
+  border:1px solid #1e3a1e;}
+.header::after{content:'';position:absolute;bottom:0;left:0;width:100%;height:3px;
+  background:linear-gradient(90deg,#22c55e,#3b82f6,#a855f7);}
+.header h1{font-size:26px;font-weight:800;letter-spacing:-0.5px;margin-bottom:4px;
+  background:linear-gradient(90deg,#22c55e,#3b82f6,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.header p{font-size:13px;color:#94a3b8;}
+.prev-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;}
+.prev-chip{font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid;font-weight:600;}
+.chip-green{background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);color:#86efac;}
+.chip-blue{background:rgba(59,130,246,0.1);border-color:rgba(59,130,246,0.3);color:#93c5fd;}
+.chip-purple{background:rgba(168,85,247,0.1);border-color:rgba(168,85,247,0.3);color:#d8b4fe;}
+.hbadges{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.hbadge{font-size:11px;padding:4px 12px;border-radius:20px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);color:#94a3b8;font-weight:600;}
+
+/* ── NAV ── */
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.5rem;}
+.nav-btn{padding:8px 13px;border:1px solid #1e293b;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;
+  background:#111827;color:#64748b;transition:all 0.15s;letter-spacing:0.02em;}
+.nav-btn:hover{border-color:#22c55e;color:#86efac;}
+.nav-btn.active{background:linear-gradient(135deg,#14532d,#1e3a5f);border-color:#22c55e;color:#86efac;}
+
+/* ── SECTIONS ── */
+.section{display:none;}.section.active{display:block;}
+.section-title{font-size:20px;font-weight:800;letter-spacing:-0.3px;margin-bottom:6px;color:#f1f5f9;}
+.section-intro{font-size:13px;color:#94a3b8;margin-bottom:1.25rem;line-height:1.7;}
+
+/* ── CARDS ── */
+.card{background:#111827;border:1px solid #1e293b;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1rem;}
+
+/* ── KNOWLEDGE ORGANISER ── */
+.ko-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;}
+.ko-card{border-radius:10px;overflow:hidden;border:1px solid #1e293b;}
+.ko-hdr{padding:9px 13px;font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;}
+.ko-body{padding:10px 13px;background:#111827;}
+.ko-item{font-size:12px;color:#cbd5e1;padding:5px 0;border-bottom:1px solid #0c0f14;line-height:1.5;}
+.ko-item:last-child{border-bottom:none;}
+.ko-item strong{color:#f1f5f9;}
+.kh-g{background:#14532d;color:#bbf7d0;}
+.kh-b{background:#1e3a8a;color:#bfdbfe;}
+.kh-p{background:#4c1d95;color:#e9d5ff;}
+.kh-o{background:#7c2d12;color:#fed7aa;}
+
+/* ── SYSTEM MAP ── */
+.sysmap-wrap{background:#0c0f14;border-radius:12px;padding:1rem;border:1px solid #1e293b;}
+.sysmap-canvas{width:100%;display:block;}
+.sysmap-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;justify-content:center;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8;}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+/* ── SCENARIO ENGINE ── */
+.scenario-card{background:#0c0f14;border:1px solid #1e293b;border-radius:12px;padding:1.25rem;margin-bottom:1rem;}
+.scenario-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.scenario-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.scenario-title{font-size:14px;font-weight:700;color:#f1f5f9;}
+.scenario-desc{font-size:13px;color:#94a3b8;line-height:1.7;margin-bottom:12px;}
+.systems-affected{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.sys-tag{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+.tag-steering{background:rgba(34,197,94,0.15);color:#86efac;border:1px solid rgba(34,197,94,0.3);}
+.tag-suspension{background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.3);}
+.tag-alignment{background:rgba(168,85,247,0.15);color:#d8b4fe;border:1px solid rgba(168,85,247,0.3);}
+.tag-tyres{background:rgba(251,146,60,0.15);color:#fdba74;border:1px solid rgba(251,146,60,0.3);}
+.scenario-q{font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:10px;}
+.sc-opts{display:flex;flex-direction:column;gap:7px;}
+.sc-opt{padding:10px 14px;border:1px solid #1e293b;border-radius:8px;font-size:12px;cursor:pointer;
+  background:#111827;color:#cbd5e1;text-align:left;transition:all 0.15s;line-height:1.4;}
+.sc-opt:hover:not(:disabled){border-color:#22c55e;color:#86efac;}
+.sc-opt.correct{background:rgba(34,197,94,0.1);border-color:#22c55e;color:#86efac;}
+.sc-opt.wrong{background:rgba(239,68,68,0.08);border-color:#ef4444;color:#fca5a5;}
+.sc-fb{font-size:12px;margin-top:10px;padding:8px 12px;border-radius:8px;display:none;line-height:1.6;}
+.sc-fb.show{display:block;}
+.sc-fb.good{background:rgba(34,197,94,0.08);color:#86efac;}
+.sc-fb.bad{background:rgba(239,68,68,0.08);color:#fca5a5;}
+
+/* ── BUILD-A-VEHICLE ── */
+.bav-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.bav-system{background:#0c0f14;border:1px solid #1e293b;border-radius:10px;padding:1rem;}
+.bav-system h3{font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;}
+.bav-opt{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid #1e293b;
+  border-radius:8px;margin-bottom:6px;cursor:pointer;transition:all 0.15s;}
+.bav-opt:hover{border-color:#3b82f6;}
+.bav-opt.selected{border-color:#3b82f6;background:rgba(59,130,246,0.1);}
+.bav-radio{width:16px;height:16px;border-radius:50%;border:2px solid #334155;flex-shrink:0;margin-top:1px;
+  display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.bav-opt.selected .bav-radio{border-color:#3b82f6;background:#3b82f6;}
+.bav-opt.selected .bav-radio::after{content:'';width:6px;height:6px;border-radius:50%;background:white;}
+.bav-label{font-size:12px;color:#cbd5e1;line-height:1.4;}
+.bav-label strong{display:block;color:#e2e8f0;font-size:12px;}
+.bav-result{background:#0c0f14;border:1px solid #1e293b;border-radius:10px;padding:1rem;margin-top:1rem;}
+.bav-result h3{font-size:13px;font-weight:700;color:#f1f5f9;margin-bottom:8px;}
+.bav-trait{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.bav-trait-label{font-size:11px;color:#94a3b8;min-width:100px;}
+.bav-bar-track{flex:1;height:6px;background:#1e293b;border-radius:3px;overflow:hidden;}
+.bav-bar-fill{height:100%;border-radius:3px;transition:width 0.5s;}
+.bav-bar-val{font-size:11px;color:#64748b;min-width:30px;text-align:right;}
+
+/* ── QUIZ ── */
+.q-card{background:#0c0f14;border:1px solid #1e293b;border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:12px;}
+.q-num{font-size:10px;font-weight:700;color:#22c55e;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;}
+.q-text{font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:10px;line-height:1.5;}
+.q-opts{display:flex;flex-direction:column;gap:7px;}
+.q-opt{padding:9px 14px;border:1px solid #1e293b;border-radius:8px;font-size:12px;cursor:pointer;
+  background:#111827;color:#cbd5e1;text-align:left;transition:all 0.15s;}
+.q-opt:hover:not(:disabled){border-color:#22c55e;color:#86efac;}
+.q-opt.correct{background:rgba(34,197,94,0.1);border-color:#22c55e;color:#86efac;}
+.q-opt.wrong{background:rgba(239,68,68,0.08);border-color:#ef4444;color:#fca5a5;}
+.q-fb{font-size:11px;margin-top:8px;padding:7px 10px;border-radius:6px;display:none;}
+.q-fb.show{display:block;}
+.q-fb.good{background:rgba(34,197,94,0.08);color:#86efac;}
+.q-fb.bad{background:rgba(239,68,68,0.08);color:#fca5a5;}
+.prog-wrap{display:flex;align-items:center;gap:14px;padding:10px 0;margin-bottom:1rem;}
+.prog-score{font-size:22px;font-weight:800;color:#22c55e;min-width:70px;}
+.prog-track{flex:1;height:6px;background:#1e293b;border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,#22c55e,#3b82f6);transition:width 0.3s;}
+
+/* ── REFLECT ── */
+.ref-q{font-size:13px;font-weight:600;color:#86efac;margin-bottom:6px;}
+.ref-area{width:100%;min-height:75px;padding:10px 13px;border:1px solid #1e293b;border-radius:8px;
+  font-size:12px;color:#e2e8f0;background:#0c0f14;resize:vertical;font-family:inherit;line-height:1.6;}
+.ref-area:focus{outline:none;border-color:#22c55e;}
+.ref-list{display:flex;flex-direction:column;gap:1rem;}
+
+/* ── SUMMARY ── */
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.25rem;}
+.sum-card{background:#0c0f14;border-radius:10px;padding:1rem;text-align:center;border:1px solid #1e293b;}
+.sum-val{font-size:28px;font-weight:800;color:#22c55e;}
+.sum-label{font-size:11px;color:#64748b;margin-top:4px;}
+.sum-msg{border-radius:10px;padding:1rem 1.25rem;font-size:13px;line-height:1.7;
+  background:linear-gradient(135deg,rgba(34,197,94,0.08),rgba(59,130,246,0.08));
+  border:1px solid rgba(34,197,94,0.2);color:#86efac;}
+
+/* ── BUTTONS ── */
+.btn{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;}
+.btn-green{background:#22c55e;color:#0c0f14;border:none;}
+.btn-green:hover{background:#16a34a;}
+.btn-row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;}
+.score-txt{font-size:12px;color:#64748b;}
+
+@media(max-width:580px){.bav-grid{grid-template-columns:1fr;}.sum-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="prev-chips">
+      <span class="prev-chip chip-green">✓ Lesson 1: Steering Systems</span>
+      <span class="prev-chip chip-blue">✓ Lesson 2: Wheel Alignment & Geometry</span>
+      <span class="prev-chip chip-purple">▶ Lesson 3: Vehicle Dynamics (this lesson)</span>
+    </div>
+    <h1 style="margin-top:10px;">Vehicle Dynamics</h1>
+    <p>How steering, suspension, alignment & tyres interact as a complete system</p>
+    <div class="hbadges">
+      <span class="hbadge">Capstone lesson</span>
+      <span class="hbadge">6 activities</span>
+      <span class="hbadge">~60 minutes</span>
+      <span class="hbadge">Synthesis & application</span>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showSection('knowledge')">1. Knowledge organiser</button>
+    <button class="nav-btn" onclick="showSection('systemmap')">2. System map</button>
+    <button class="nav-btn" onclick="showSection('scenarios')">3. Case studies</button>
+    <button class="nav-btn" onclick="showSection('build')">4. Build-a-vehicle</button>
+    <button class="nav-btn" onclick="showSection('quiz')">5. Knowledge check</button>
+    <button class="nav-btn" onclick="showSection('reflect')">6. Reflect</button>
+  </div>
+
+  <!-- ── 1. KNOWLEDGE ORGANISER ── -->
+  <div class="section active" id="section-knowledge">
+    <p class="section-title">Knowledge organiser</p>
+    <p class="section-intro">This lesson brings together everything from the Steering Systems and Wheel Alignment lessons. Read this organiser — it focuses on how all the systems <em>interact</em> rather than covering each one in isolation.</p>
+    <div class="ko-grid">
+      <div class="ko-card">
+        <div class="ko-hdr kh-g">Forces on a moving vehicle</div>
+        <div class="ko-body">
+          <div class="ko-item"><strong>Grip (traction)</strong> — friction between tyre and road. Determined by tyre compound, contact patch size, tyre condition, and road surface.</div>
+          <div class="ko-item"><strong>Cornering force</strong> — lateral force generated by the tyre as the vehicle changes direction. Limited by the friction circle.</div>
+          <div class="ko-item"><strong>Weight transfer</strong> — under braking, weight shifts forward. Under acceleration, it shifts rearward. Under cornering, it shifts to the outside.</div>
+          <div class="ko-item"><strong>Friction circle</strong> — a tyre has a fixed maximum grip. If braking and cornering simultaneously, the forces share that limit — do too much of both and the tyre loses grip.</div>
+        </div>
+      </div>
+      <div class="ko-card">
+        <div class="ko-hdr kh-b">Understeer & oversteer</div>
+        <div class="ko-body">
+          <div class="ko-item"><strong>Understeer</strong> — the front tyres lose grip first. The vehicle pushes wide of the intended line. Common in front-wheel drive cars. Driver must reduce speed.</div>
+          <div class="ko-item"><strong>Oversteer</strong> — the rear tyres lose grip first. The rear slides outward. More common in rear-wheel drive. Driver must apply opposite lock (counter-steer).</div>
+          <div class="ko-item"><strong>Neutral steer</strong> — front and rear grip is balanced. Vehicle follows the driver's intended line. Ideal handling characteristic.</div>
+          <div class="ko-item"><strong>Causes</strong> — suspension geometry, tyre pressures, wheel alignment, and weight distribution all influence understeer/oversteer balance.</div>
+        </div>
+      </div>
+      <div class="ko-card">
+        <div class="ko-hdr kh-p">How systems interact</div>
+        <div class="ko-body">
+          <div class="ko-item"><strong>Steering + suspension</strong> — suspension movement changes camber and toe dynamically as the wheel travels up and down. Poor geometry = handling changes mid-corner.</div>
+          <div class="ko-item"><strong>Alignment + tyres</strong> — incorrect alignment accelerates tyre wear and reduces the contact patch, reducing available grip.</div>
+          <div class="ko-item"><strong>Suspension + tyres</strong> — worn dampers allow the tyre to bounce, reducing contact patch time on the road. Less contact = less grip.</div>
+          <div class="ko-item"><strong>Steering + alignment</strong> — incorrect toe or castor changes how much steering input is needed to hold a straight line, causing driver fatigue.</div>
+        </div>
+      </div>
+      <div class="ko-card">
+        <div class="ko-hdr kh-o">Ride vs handling compromise</div>
+        <div class="ko-body">
+          <div class="ko-item"><strong>Soft suspension</strong> — comfortable ride, but more body roll in corners, more weight transfer, reduced responsiveness.</div>
+          <div class="ko-item"><strong>Stiff suspension</strong> — sharp handling, less roll, more responsive — but harsher ride and tyres may lose contact on uneven surfaces.</div>
+          <div class="ko-item"><strong>Tyre pressure</strong> — higher pressure = stiffer, faster response but smaller contact patch. Lower pressure = more contact but sluggish and risk of overheating sidewalls.</div>
+          <div class="ko-item"><strong>Engineers' job</strong> — tune suspension, geometry, and tyre specs together to find the right balance for the intended use of the vehicle.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:1rem;background:rgba(34,197,94,0.05);border-color:rgba(34,197,94,0.2);">
+      <p style="font-size:12px;color:#86efac;font-weight:700;margin-bottom:6px;">🎯 Capstone lesson — what this is building on</p>
+      <p style="font-size:12px;color:#94a3b8;line-height:1.7;">You have already covered <strong style="color:#e2e8f0;">steering components and rack & pinion operation</strong> (Lesson 1) and <strong style="color:#e2e8f0;">camber, castor, toe, KPI and tyre wear patterns</strong> (Lesson 2). This lesson asks you to think about all of these together — what happens when one system is wrong, and how does it affect the others?</p>
+    </div>
+    <div style="margin-top:1rem;text-align:right;">
+      <button class="btn btn-green" onclick="showSection('systemmap')">Next: system map →</button>
+    </div>
+  </div>
+
+  <!-- ── 2. SYSTEM MAP ── -->
+  <div class="section" id="section-systemmap">
+    <p class="section-title">System map</p>
+    <p class="section-intro">Click any system node on the map to see how it connects to the others. Understanding these links is the key idea of this lesson.</p>
+    <div class="sysmap-wrap">
+      <canvas id="sysmapCanvas" class="sysmap-canvas" width="860" height="420"></canvas>
+      <div id="sysmapInfo" class="card" style="margin-top:10px;background:#111827;border-color:#1e293b;min-height:60px;">
+        <p style="font-size:12px;color:#64748b;font-style:italic;">Click a node on the map above to explore how it connects to the rest of the vehicle.</p>
+      </div>
+    </div>
+    <div class="sysmap-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#22c55e;"></div>Steering</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3b82f6;"></div>Suspension</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a855f7;"></div>Alignment</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f97316;"></div>Tyres</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ec4899;"></div>Dynamics</div>
+    </div>
+  </div>
+
+  <!-- ── 3. CASE STUDIES ── -->
+  <div class="section" id="section-scenarios">
+    <p class="section-title">Case studies</p>
+    <p class="section-intro">Five real-world workshop scenarios. Each one involves more than one system — read carefully and think about how the systems interact before selecting your answer.</p>
+    <div id="scenarioContainer"></div>
+    <div style="margin-top:0.5rem;"><span class="score-txt" id="scenarioScore"></span></div>
+  </div>
+
+  <!-- ── 4. BUILD-A-VEHICLE ── -->
+  <div class="section" id="section-build">
+    <p class="section-title">Build-a-vehicle</p>
+    <p class="section-intro">Choose the setup for each system below. The results panel will show you how your choices affect the vehicle's overall characteristics. Think about what kind of vehicle you are building — family car, sports car, or something in between.</p>
+    <div class="bav-grid">
+      <div class="bav-system">
+        <h3>Steering setup</h3>
+        <div class="bav-opt selected" onclick="selectBav('steering','rack',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Rack & pinion (standard)</strong>Direct feel, lightweight, suitable for most road cars</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('steering','electric',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Electric power steering (EPS)</strong>Variable assistance, fuel-efficient, less road feel</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('steering','heavy',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Heavy duty / no assistance</strong>Maximum feedback, very heavy at low speed</div>
+        </div>
+      </div>
+      <div class="bav-system">
+        <h3>Suspension setup</h3>
+        <div class="bav-opt selected" onclick="selectBav('suspension','comfort',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Comfort / soft</strong>Smooth ride, more body roll, relaxed handling</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('suspension','sport',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Sport / firm</strong>Responsive handling, less roll, harder ride</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('suspension','adjustable',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Adjustable dampers</strong>Driver-selectable modes, best of both</div>
+        </div>
+      </div>
+      <div class="bav-system">
+        <h3>Wheel alignment</h3>
+        <div class="bav-opt selected" onclick="selectBav('alignment','neutral',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Neutral / manufacturer spec</strong>Balanced tyre wear, predictable handling</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('alignment','track',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Track / negative camber</strong>More cornering grip, faster inner tyre wear</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('alignment','worn',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Out of spec (worn/unchecked)</strong>Unpredictable handling, rapid tyre wear</div>
+        </div>
+      </div>
+      <div class="bav-system">
+        <h3>Tyre specification</h3>
+        <div class="bav-opt selected" onclick="selectBav('tyres','standard',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Standard road tyres</strong>Balanced grip, low noise, long life</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('tyres','performance',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Performance / semi-slick</strong>High grip, shorter life, noisier</div>
+        </div>
+        <div class="bav-opt" onclick="selectBav('tyres','economy',this)">
+          <div class="bav-radio"></div>
+          <div class="bav-label"><strong>Economy / hard compound</strong>Long life, lower grip, fuel efficient</div>
+        </div>
+      </div>
+    </div>
+    <div class="bav-result" id="bavResult">
+      <h3>Your vehicle characteristics</h3>
+      <div class="bav-trait"><span class="bav-trait-label">Handling</span><div class="bav-bar-track"><div class="bav-bar-fill" id="bar-handling" style="width:50%;background:#22c55e;"></div></div><span class="bav-bar-val" id="val-handling">5/10</span></div>
+      <div class="bav-trait"><span class="bav-trait-label">Ride comfort</span><div class="bav-bar-track"><div class="bav-bar-fill" id="bar-comfort" style="width:60%;background:#3b82f6;"></div></div><span class="bav-bar-val" id="val-comfort">6/10</span></div>
+      <div class="bav-trait"><span class="bav-trait-label">Tyre life</span><div class="bav-bar-track"><div class="bav-bar-fill" id="bar-tyrelife" style="width:70%;background:#a855f7;"></div></div><span class="bav-bar-val" id="val-tyrelife">7/10</span></div>
+      <div class="bav-trait"><span class="bav-trait-label">Driver feedback</span><div class="bav-bar-track"><div class="bav-bar-fill" id="bar-feedback" style="width:50%;background:#f97316;"></div></div><span class="bav-bar-val" id="val-feedback">5/10</span></div>
+      <div class="bav-trait"><span class="bav-trait-label">Safety margin</span><div class="bav-bar-track"><div class="bav-bar-fill" id="bar-safety" style="width:65%;background:#ec4899;"></div></div><span class="bav-bar-val" id="val-safety">6/10</span></div>
+      <p id="bavVerdict" style="margin-top:10px;font-size:12px;color:#94a3b8;line-height:1.7;"></p>
+    </div>
+    <div class="card" style="background:rgba(59,130,246,0.05);border-color:rgba(59,130,246,0.2);margin-top:0.5rem;">
+      <p style="font-size:12px;color:#93c5fd;"><span style="font-weight:700;">Discussion question:</span> What combination of settings would you recommend for a family hatchback used mainly for school runs and motorway journeys? How does this differ from a weekend track-day car?</p>
+    </div>
+  </div>
+
+  <!-- ── 5. QUIZ ── -->
+  <div class="section" id="section-quiz">
+    <p class="section-title">Knowledge check</p>
+    <p class="section-intro">Ten questions that test your understanding of how the systems interact — not just individual facts. These are more challenging than the previous lessons.</p>
+    <div class="prog-wrap">
+      <span class="prog-score" id="quizScoreDisplay">0 / 10</span>
+      <div class="prog-track"><div class="prog-fill" id="quizProgressBar" style="width:0%;"></div></div>
+    </div>
+    <div id="quizContainer"></div>
+  </div>
+
+  <!-- ── 6. REFLECT ── -->
+  <div class="section" id="section-reflect">
+    <p class="section-title">Reflect on your learning</p>
+    <p class="section-intro">These questions ask you to synthesise learning from all three lessons. Write in full sentences — aim for two to three sentences minimum per answer.</p>
+    <div class="card">
+      <div class="ref-list">
+        <div><div class="ref-q">1. Explain in your own words why a vehicle with worn shock absorbers might handle differently in an emergency stop, even if the brakes are in perfect condition.</div><textarea class="ref-area" id="r1" placeholder="Think about what worn dampers do to tyre contact..."></textarea></div>
+        <div><div class="ref-q">2. A front-wheel drive car is taken to a track day. The owner notices it understeers badly in fast corners. Suggest two changes — one alignment-related and one tyre-related — that might help.</div><textarea class="ref-area" id="r2" placeholder="Think about what understeer means and which systems affect front grip..."></textarea></div>
+        <div><div class="ref-q">3. Looking back across all three lessons, describe the most important connection you noticed between steering, alignment, and tyres. Use an example.</div><textarea class="ref-area" id="r3" placeholder="Think about a cause-and-effect chain across the systems..."></textarea></div>
+        <div><div class="ref-q">4. A customer says "my car feels completely different since I had the front suspension arm replaced — it wanders on the motorway now." What is the most likely explanation and what should have been done after the repair?</div><textarea class="ref-area" id="r4" placeholder="Think about what suspension work can disturb..."></textarea></div>
+        <div><div class="ref-q">5. Overall, how confident do you feel across all three lessons? Identify one topic you would like to explore further and explain why.</div><textarea class="ref-area" id="r5" placeholder="Be honest — this helps your teacher plan future lessons."></textarea></div>
+      </div>
+      <div class="btn-row" style="margin-top:1.25rem;">
+        <button class="btn btn-green" onclick="saveReflect()">Complete &amp; view unit summary</button>
+        <span id="savedMsg" style="display:none;font-size:12px;color:#86efac;font-weight:700;">Saved!</span>
+      </div>
+    </div>
+    <div id="finalSummary" style="display:none;margin-top:1.5rem;">
+      <p class="section-title">Unit summary — all three lessons</p>
+      <div class="sum-grid">
+        <div class="sum-card"><div class="sum-val" id="sumQuiz">—</div><div class="sum-label">Quiz score (this lesson)</div></div>
+        <div class="sum-card"><div class="sum-val" id="sumScenario">—</div><div class="sum-label">Case study score</div></div>
+        <div class="sum-card"><div class="sum-val" id="sumTotal">—</div><div class="sum-label">Total this lesson</div></div>
+      </div>
+      <div class="sum-msg" id="sumFeedback"></div>
+      <div class="card" style="margin-top:1rem;background:rgba(168,85,247,0.05);border-color:rgba(168,85,247,0.2);">
+        <p style="font-size:12px;color:#d8b4fe;font-weight:700;margin-bottom:6px;">What you have covered across the unit</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:8px;">
+          <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:8px;padding:8px 10px;">
+            <p style="font-size:11px;font-weight:700;color:#86efac;margin-bottom:4px;">Lesson 1 — Steering Systems</p>
+            <p style="font-size:11px;color:#94a3b8;">Components, rack & pinion, power steering, faults & MOT checks</p>
+          </div>
+          <div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:8px;padding:8px 10px;">
+            <p style="font-size:11px;font-weight:700;color:#93c5fd;margin-bottom:4px;">Lesson 2 — Alignment & Geometry</p>
+            <p style="font-size:11px;color:#94a3b8;">Camber, castor, toe, KPI, tyre wear patterns, specs & diagnosis</p>
+          </div>
+          <div style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.2);border-radius:8px;padding:8px 10px;">
+            <p style="font-size:11px;font-weight:700;color:#d8b4fe;margin-bottom:4px;">Lesson 3 — Vehicle Dynamics</p>
+            <p style="font-size:11px;color:#94a3b8;">Forces, understeer/oversteer, system interactions, ride vs handling</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var ST = { quizScore:0, scenarioScore:0 };
+
+function showSection(id){
+  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('section-'+id).classList.add('active');
+  var map={knowledge:0,systemmap:1,scenarios:2,build:3,quiz:4,reflect:5};
+  document.querySelectorAll('.nav-btn')[map[id]].classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='systemmap') drawSysmap();
+}
+
+// ── SYSTEM MAP ───────────────────────────────────────────────────────────────
+var nodes = [
+  {id:'steering', label:'Steering\nsystem', x:0.18, y:0.22, col:'#22c55e', dark:'#14532d',
+   info:'<strong style="color:#86efac;">Steering system</strong><br>The steering system converts driver input into wheel direction changes. It connects to: <span style="color:#3b82f6;">Suspension</span> (the steering axis passes through the suspension geometry), <span style="color:#a855f7;">Alignment</span> (toe and castor are directly set by the steering geometry), and <span style="color:#f97316;">Tyres</span> (the tyre contact patch is what actually generates the cornering force the steering commands).'},
+  {id:'suspension', label:'Suspension\nsystem', x:0.5, y:0.15, col:'#3b82f6', dark:'#1e3a8a',
+   info:'<strong style="color:#93c5fd;">Suspension system</strong><br>Suspension keeps the tyres in contact with the road. It connects to: <span style="color:#22c55e;">Steering</span> (bump steer — suspension travel changes toe if poorly designed), <span style="color:#a855f7;">Alignment</span> (suspension movement dynamically changes camber and toe in corners), and <span style="color:#f97316;">Tyres</span> (worn dampers let tyres bounce, reducing contact patch time and therefore grip).'},
+  {id:'alignment', label:'Wheel\nalignment', x:0.82, y:0.22, col:'#a855f7', dark:'#4c1d95',
+   info:'<strong style="color:#d8b4fe;">Wheel alignment</strong><br>Alignment sets the static angles of the wheels. It connects to: <span style="color:#22c55e;">Steering</span> (castor and toe directly affect steering feel and self-centring), <span style="color:#f97316;">Tyres</span> (incorrect alignment causes rapid, uneven tyre wear reducing available grip), and <span style="color:#ec4899;">Vehicle dynamics</span> (alignment imbalance between axles causes understeer or oversteer tendencies).'},
+  {id:'tyres', label:'Tyres\n& contact', x:0.35, y:0.7, col:'#f97316', dark:'#7c2d12',
+   info:'<strong style="color:#fdba74;">Tyres & contact patch</strong><br>The tyres are the only part touching the road — every other system works through them. They connect to: <span style="color:#22c55e;">Steering</span> (the contact patch generates cornering force in response to steering), <span style="color:#3b82f6;">Suspension</span> (suspension keeps tyres in contact; worn dampers reduce contact time), <span style="color:#a855f7;">Alignment</span> (incorrect alignment erodes the contact patch through uneven wear), and <span style="color:#ec4899;">Dynamics</span> (tyre pressure, compound, and condition determine the friction circle limit).'},
+  {id:'dynamics', label:'Vehicle\ndynamics', x:0.68, y:0.7, col:'#ec4899', dark:'#831843',
+   info:'<strong style="color:#f9a8d4;">Vehicle dynamics</strong><br>Dynamics is the outcome of all systems working together. It encompasses: <span style="color:#22c55e;">Understeer/oversteer</span> balance, <span style="color:#3b82f6;">weight transfer</span> during braking, acceleration, and cornering, and the <span style="color:#f97316;">friction circle</span> concept. When any upstream system (steering, suspension, alignment, tyres) is compromised, the dynamic behaviour changes — sometimes in ways that are dangerous under emergency conditions.'},
+];
+
+var edges = [
+  ['steering','suspension'],['steering','alignment'],['steering','tyres'],
+  ['suspension','alignment'],['suspension','tyres'],['suspension','dynamics'],
+  ['alignment','tyres'],['alignment','dynamics'],
+  ['tyres','dynamics'],['steering','dynamics'],
+];
+
+var activeNode = null;
+
+function drawSysmap(){
+  var canvas = document.getElementById('sysmapCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle = '#0c0f14';
+  ctx.fillRect(0,0,W,H);
+
+  // Edges
+  edges.forEach(function(e){
+    var a = nodes.find(function(n){return n.id===e[0];});
+    var b = nodes.find(function(n){return n.id===e[1];});
+    var ax=a.x*W, ay=a.y*H, bx=b.x*W, by=b.y*H;
+    var isActive = activeNode && (activeNode.id===a.id || activeNode.id===b.id);
+    ctx.beginPath();
+    ctx.moveTo(ax,ay);
+    ctx.lineTo(bx,by);
+    ctx.strokeStyle = isActive ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)';
+    ctx.lineWidth = isActive ? 2 : 1;
+    ctx.setLineDash(isActive ? [] : [4,4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Nodes
+  nodes.forEach(function(n){
+    var x=n.x*W, y=n.y*H;
+    var isActive = activeNode && activeNode.id===n.id;
+    var r = isActive ? 44 : 38;
+
+    // Glow
+    if(isActive){
+      var grd = ctx.createRadialGradient(x,y,r*0.5,x,y,r*2);
+      grd.addColorStop(0, n.col+'33');
+      grd.addColorStop(1, 'transparent');
+      ctx.fillStyle = grd;
+      ctx.beginPath();ctx.arc(x,y,r*2,0,Math.PI*2);ctx.fill();
+    }
+
+    // Circle
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle = isActive ? n.col : n.dark;
+    ctx.fill();
+    ctx.strokeStyle = n.col;
+    ctx.lineWidth = isActive ? 3 : 1.5;
+    ctx.stroke();
+
+    // Label
+    var lines = n.label.split('\n');
+    ctx.fillStyle = isActive ? '#0c0f14' : n.col;
+    ctx.font = 'bold '+(isActive?'11':'10')+'px Segoe UI,sans-serif';
+    ctx.textAlign = 'center';
+    lines.forEach(function(l,li){
+      ctx.fillText(l, x, y + (li-0.3*(lines.length-1))*14 + 4);
+    });
+  });
+}
+
+document.getElementById('sysmapCanvas').addEventListener('click', function(e){
+  var canvas = this;
+  var rect = canvas.getBoundingClientRect();
+  var scaleX = canvas.width / rect.width;
+  var scaleY = canvas.height / rect.height;
+  var mx = (e.clientX - rect.left) * scaleX;
+  var my = (e.clientY - rect.top) * scaleY;
+  var hit = null;
+  nodes.forEach(function(n){
+    var dx = n.x*canvas.width - mx, dy = n.y*canvas.height - my;
+    if(Math.sqrt(dx*dx+dy*dy) < 48) hit = n;
+  });
+  activeNode = (hit && activeNode && activeNode.id===hit.id) ? null : hit;
+  drawSysmap();
+  var info = document.getElementById('sysmapInfo');
+  if(activeNode){
+    info.innerHTML = '<p style="font-size:13px;color:#cbd5e1;line-height:1.7;">'+activeNode.info+'</p>';
+  } else {
+    info.innerHTML = '<p style="font-size:12px;color:#64748b;font-style:italic;">Click a node on the map above to explore how it connects to the rest of the vehicle.</p>';
+  }
+});
+
+// ── SCENARIOS ────────────────────────────────────────────────────────────────
+var scenarios = [
+  {
+    icon:'🔧', title:'The mystery wander',
+    tags:['steering','alignment','suspension'],
+    desc:'A Ford Focus comes in after the owner replaced a worn front lower wishbone arm. Since the repair, the car wanders on the motorway and the steering wheel is slightly off-centre. The arm was fitted correctly and torqued to spec.',
+    q:'What is the most likely cause of these symptoms, and what should the technician do?',
+    opts:[
+      'The new arm is faulty — it should be replaced again.',
+      'Replacing the suspension arm disturbed the wheel alignment. A four-wheel alignment check should have been carried out after the repair.',
+      'The steering rack needs replacing.',
+      'The tyre pressures must be unequal — check and adjust them.'
+    ], ans:1,
+    exp:'Any time a suspension component is replaced, the geometry can change — even slightly. The front lower arm directly affects camber and castor. A full alignment check after suspension work is standard workshop practice. Tyre pressure is worth checking, but cannot cause an off-centre steering wheel when tracking straight.'
+  },
+  {
+    icon:'🏁', title:'Track day trouble',
+    tags:['tyres','alignment','dynamics'],
+    desc:'A rear-wheel drive BMW 3 Series is taken to a track day. The driver reports that the car feels nervous and wants to oversteer even at moderate cornering speeds on warm tyres. The front tyres are nearly new; the rear tyres are worn to 2mm.',
+    q:'Using your understanding of vehicle dynamics, what is causing this and what is the safest fix?',
+    opts:[
+      'The front suspension is too soft — fit stiffer springs.',
+      'The worn rear tyres have significantly less grip than the front, causing the rear to break away first. Replace the rear tyres before driving further.',
+      'Increase rear tyre pressures to firm them up.',
+      'Set the rear alignment to more positive camber.'
+    ], ans:1,
+    exp:'Oversteer occurs when the rear loses grip before the front. Worn rear tyres (2mm) have a much smaller effective contact patch and less compound grip than fresh fronts. This front-rear grip imbalance causes oversteer. The correct fix is new rear tyres — pressurising worn tyres does not restore grip and changes the handling unpredictably. This is also a legal issue — 2mm is at the minimum legal limit (1.6mm).'
+  },
+  {
+    icon:'🛣️', title:'The pulling passenger',
+    tags:['steering','alignment'],
+    desc:'A VW Golf consistently pulls to the left. The customer has replaced both front tyres (same brand, same spec), and the tyre pressures are equal. The pull is worse on cambered roads.',
+    q:'What is the most likely underlying cause?',
+    opts:[
+      'The power steering pump is failing on the left side.',
+      'Unequal castor or camber angle between the front wheels — more positive castor or more positive camber on the right creates a pull to the left.',
+      'The spare wheel is different to the other four.',
+      'The steering rack has too much play.'
+    ], ans:1,
+    exp:'Equal tyre pressures and matched tyres rule out the obvious causes. A pull to one side that worsens on a camber suggests geometry — specifically unequal castor (more positive castor on one side creates a pull to the opposite side) or camber difference. A geometry check would confirm which angle is out. This could have been caused by previous accident damage or a worn component on one side.'
+  },
+  {
+    icon:'🌧️', title:'Rainy day revelation',
+    tags:['tyres','suspension','dynamics'],
+    desc:'A technician notices that a customer\'s car handles well in dry conditions but feels nervous and prone to sliding in the wet, despite having tyres with 4mm of tread remaining. The vehicle has 80,000 miles on it.',
+    q:'What is the most likely explanation for the difference between wet and dry performance?',
+    opts:[
+      'Tyre tread depth is below legal minimum — replace immediately.',
+      'Worn dampers (shock absorbers) are allowing the tyres to bounce and lose contact with the road surface. This effect is much more noticeable in wet conditions where there is less grip available.',
+      'The vehicle needs a wheel alignment check.',
+      'The tyres are the wrong speed rating for the vehicle.'
+    ], ans:1,
+    exp:'4mm of tread is legal and adequate for dry conditions — so the tread depth alone is not the issue. At 80,000 miles, the dampers (shock absorbers) are likely worn and not controlling wheel bounce effectively. In dry conditions there is enough grip to mask this. In the wet, where the friction limit is much lower, the loss of tyre contact during bounce becomes critical. Damper condition is often overlooked but has a major effect on wet-weather safety.'
+  },
+  {
+    icon:'⚙️', title:'The full system failure',
+    tags:['steering','alignment','tyres','suspension'],
+    desc:'A vehicle comes in for a standard service. During the inspection, the technician notes: feathering tyre wear on both fronts, 3mm of tyre tread remaining, slightly bouncy feel over bumps, and a small amount of free play in the steering wheel.',
+    q:'Which of the following best describes the correct course of action?',
+    opts:[
+      'Replace the front tyres only — the other issues can wait.',
+      'Carry out a full inspection: check dampers, check steering column and rack for play, perform a four-wheel alignment check, and advise the customer on tyre replacement — treating these as a connected system, not separate faults.',
+      'Carry out a wheel alignment check only — this will fix the tyre wear.',
+      'Replace the steering rack and tyres — the other issues are normal wear.'
+    ], ans:1,
+    exp:'All four findings are connected. Feathering wear = alignment fault (toe). Bouncy feel = damper wear. Steering play = worn rack or column joints. Worn dampers affect alignment dynamically. Misalignment is destroying the tyres. These are not isolated faults — they are a system that is degrading together. Fixing only one will not solve the problem. A full inspection with a written report for the customer is the professional approach.'
+  },
+];
+
+var scAnswers = new Array(scenarios.length).fill(null);
+var scOk = 0;
+
+function initScenarios(){
+  var c = document.getElementById('scenarioContainer'); c.innerHTML='';
+  var tagClass = {steering:'tag-steering',suspension:'tag-suspension',alignment:'tag-alignment',tyres:'tag-tyres',dynamics:'tag-tyres'};
+  scenarios.forEach(function(sc,si){
+    var card = document.createElement('div'); card.className='scenario-card';
+    var tags = sc.tags.map(function(t){return '<span class="sys-tag '+tagClass[t]+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</span>';}).join('');
+    var opts = sc.opts.map(function(o,oi){return '<button class="sc-opt" id="sc'+si+'o'+oi+'" onclick="answerSc('+si+','+oi+')">'+o+'</button>';}).join('');
+    card.innerHTML='<div class="scenario-header"><div class="scenario-icon" style="background:rgba(255,255,255,0.05);">'+sc.icon+'</div><span class="scenario-title">'+sc.title+'</span></div><div class="systems-affected">'+tags+'</div><p class="scenario-desc">'+sc.desc+'</p><p class="scenario-q">'+sc.q+'</p><div class="sc-opts">'+opts+'</div><div id="sc-fb-'+si+'" class="sc-fb"></div>';
+    c.appendChild(card);
+  });
+}
+
+function answerSc(si,oi){
+  if(scAnswers[si]!==null) return;
+  scAnswers[si]=oi;
+  var sc=scenarios[si]; var ok=(oi===sc.ans); if(ok) scOk++;
+  for(var i=0;i<sc.opts.length;i++){
+    var btn=document.getElementById('sc'+si+'o'+i); btn.disabled=true;
+    if(i===sc.ans) btn.classList.add('correct');
+    else if(i===oi&&!ok) btn.classList.add('wrong');
+  }
+  var fb=document.getElementById('sc-fb-'+si);
+  fb.className='sc-fb show '+(ok?'good':'bad');
+  fb.textContent=(ok?'Correct. ':'Not quite. ')+sc.exp;
+  ST.scenarioScore=scOk;
+  var done=scAnswers.filter(function(a){return a!==null;}).length;
+  document.getElementById('scenarioScore').textContent='Score: '+scOk+' / '+done+' correct';
+}
+
+// ── BUILD-A-VEHICLE ──────────────────────────────────────────────────────────
+var bavChoices = {steering:'rack', suspension:'comfort', alignment:'neutral', tyres:'standard'};
+
+function selectBav(system, value, el){
+  bavChoices[system]=value;
+  el.closest('.bav-system').querySelectorAll('.bav-opt').forEach(function(o){o.classList.remove('selected');});
+  el.classList.add('selected');
+  updateBav();
+}
+
+function updateBav(){
+  var scores = {handling:5, comfort:6, tyrelife:7, feedback:5, safety:6};
+
+  // Steering
+  if(bavChoices.steering==='rack'){scores.feedback+=1;scores.handling+=0;}
+  else if(bavChoices.steering==='electric'){scores.comfort+=1;scores.feedback-=1;}
+  else{scores.feedback+=3;scores.comfort-=2;scores.handling+=1;}
+
+  // Suspension
+  if(bavChoices.suspension==='comfort'){scores.comfort+=2;scores.handling-=1;}
+  else if(bavChoices.suspension==='sport'){scores.handling+=3;scores.comfort-=2;scores.safety+=1;}
+  else{scores.handling+=2;scores.comfort+=1;scores.safety+=1;}
+
+  // Alignment
+  if(bavChoices.alignment==='neutral'){scores.tyrelife+=1;scores.safety+=1;}
+  else if(bavChoices.alignment==='track'){scores.handling+=2;scores.tyrelife-=3;scores.safety-=0;}
+  else{scores.handling-=3;scores.tyrelife-=4;scores.safety-=3;scores.comfort-=1;}
+
+  // Tyres
+  if(bavChoices.tyres==='standard'){scores.comfort+=1;scores.tyrelife+=1;}
+  else if(bavChoices.tyres==='performance'){scores.handling+=3;scores.tyrelife-=3;scores.safety+=1;}
+  else{scores.tyrelife+=3;scores.handling-=2;scores.safety-=1;}
+
+  // Clamp
+  Object.keys(scores).forEach(function(k){ scores[k]=Math.max(1,Math.min(10,scores[k])); });
+
+  var bars={handling:'#22c55e',comfort:'#3b82f6',tyrelife:'#a855f7',feedback:'#f97316',safety:'#ec4899'};
+  Object.keys(bars).forEach(function(k){
+    document.getElementById('bar-'+k).style.width=(scores[k]*10)+'%';
+    document.getElementById('val-'+k).textContent=scores[k]+'/10';
+  });
+
+  // Verdict
+  var verdict='';
+  if(bavChoices.alignment==='worn') verdict+='⚠️ Out-of-spec alignment is degrading your tyres and making handling unpredictable — this is a safety concern that should be addressed first. ';
+  if(bavChoices.tyres==='economy'&&bavChoices.alignment==='track') verdict+='Hard-compound tyres on a track alignment is a poor match — the alignment is trying to increase grip that the tyres cannot provide. ';
+  if(bavChoices.suspension==='sport'&&bavChoices.tyres==='performance'&&bavChoices.alignment==='track') verdict+='You have built a focused performance/track car. Tyre life will be short but handling should be sharp. Not ideal for daily road use. ';
+  if(bavChoices.suspension==='comfort'&&bavChoices.tyres==='standard'&&bavChoices.alignment==='neutral') verdict+='A well-balanced, practical road car. Good tyre life, comfortable, safe — exactly right for everyday use. ';
+  if(!verdict) verdict='A mixed setup — consider whether your choices are optimised for one purpose or creating compromises that conflict with each other.';
+  document.getElementById('bavVerdict').textContent=verdict;
+}
+
+// ── QUIZ ─────────────────────────────────────────────────────────────────────
+var quizData=[
+  {q:'What is the "friction circle" concept in vehicle dynamics?',opts:['The circular wear pattern caused by incorrect toe','A tyre\'s maximum available grip, which is shared between braking, acceleration, and cornering forces','The circular path a vehicle takes when oversteering','The path traced by the inner front wheel during a turn'],ans:1,exp:'A tyre has a fixed maximum friction force. If you use most of it for braking, there is little left for cornering — exceed the total and the tyre loses grip. This is the friction circle.'},
+  {q:'A vehicle understeers in fast corners. Which of the following is a likely cause?',opts:['The rear tyres have less grip than the fronts','The front tyres are over-inflated, reducing the contact patch and available front grip','The castor angle is excessive','The rear dampers are worn'],ans:1,exp:'Understeer occurs when the front tyres lose grip before the rear. Over-inflating front tyres reduces the contact patch, reducing front grip and making understeer worse.'},
+  {q:'How does a worn shock absorber affect vehicle safety in wet conditions?',opts:['It increases tyre temperature','It allows the tyre to bounce, reducing contact time with the road and therefore available grip — much more critical on a wet, low-friction surface','It causes the steering to pull to one side','It increases tyre wear on the outer edge'],ans:1,exp:'Dampers control wheel movement. Worn dampers let wheels bounce. On a dry road, sufficient grip exists to mask this. On wet roads, where the friction limit is already low, brief losses of tyre contact can cause a sudden loss of control.'},
+  {q:'Why is a four-wheel alignment check recommended after replacing a front suspension arm?',opts:['It is a legal requirement for all suspension work','The new arm may have slightly different dimensions','Replacing the arm can disturb the camber, castor and toe geometry, causing handling problems and tyre wear','The wheel balancing will be affected'],ans:2,exp:'Suspension arms are part of the geometry — they determine where the wheel sits relative to the chassis. A replacement arm restores structure but can subtly shift the geometry, so alignment must be verified afterwards.'},
+  {q:'A vehicle has strong oversteer in rear-wheel drive. The driver should:',opts:['Brake hard to slow down','Apply opposite lock (counter-steer) — turn the wheel in the direction the rear is sliding — and ease off the throttle','Accelerate to pull the rear back into line','Turn into the corner more sharply'],ans:1,exp:'Counter-steering (opposite lock) points the front wheels in the direction you want to travel, allowing the car to straighten. Braking during oversteer can make it worse by shifting weight forward and further reducing rear grip.'},
+  {q:'What does "weight transfer" mean in vehicle dynamics?',opts:['The shift of suspension load as passengers move around inside the vehicle','The redistribution of the vehicle\'s mass onto different wheels during acceleration, braking, or cornering','The movement of the centre of gravity when adding a roof box','The effect of different tyre weights on handling'],ans:1,exp:'Under braking, weight shifts to the front. Under acceleration, to the rear. In corners, to the outside. This affects how much load — and therefore grip — each tyre has at any moment.'},
+  {q:'Incorrect toe misalignment causes feathering (saw-tooth) wear because:',opts:['The tyre spins too fast on one edge','The tyre contact patch is trying to roll straight while the tyre is angled — it scrubs sideways with every revolution','Toe misalignment changes the tyre compound hardness','The tyre inflates unevenly'],ans:1,exp:'Toe misalignment means the tyre is pointing at a slight angle to its direction of travel. Every time it rolls forward, it drags slightly sideways, cutting a saw-tooth pattern into the tread face.'},
+  {q:'A soft suspension setup has which of the following trade-offs compared to a firm setup?',opts:['Better handling at high speed, but shorter tyre life','More comfortable ride and less tyre contact, but more body roll and more weight transfer in corners','Less body roll and better straight-line stability, but a harsher ride','Improved wet-weather grip but worse dry-weather performance'],ans:1,exp:'Soft suspension absorbs bumps well (comfort) but allows more body roll and weight transfer in corners. This reduces the load on the inner tyres in corners and can allow the body to lean enough to change suspension geometry dynamically.'},
+  {q:'How does wheel alignment affect the available grip of a tyre?',opts:['It has no effect — grip depends only on tyre compound','Incorrect alignment causes uneven or accelerated wear, reducing the tyre\'s effective contact patch and therefore its maximum available grip','Alignment only affects tyre noise, not grip','Alignment affects fuel economy but not tyre grip'],ans:1,exp:'A tyre with uneven wear from misalignment has a smaller effective contact patch — there is simply less rubber in good contact with the road. Even with good compound, a worn or unevenly worn tyre generates less total grip.'},
+  {q:'What is the best description of "neutral steer"?',opts:['A vehicle that requires no steering input at all','A vehicle where front and rear tyres reach their grip limit simultaneously, following the intended line without pushing wide or sliding the rear','A vehicle with no power steering assistance','A vehicle that only understeers — never oversteers'],ans:1,exp:'Neutral steer is the ideal: both axles have balanced grip. In a corner, the vehicle follows the driver\'s intended path without the front pushing wide (understeer) or the rear stepping out (oversteer). Most road cars are slightly tuned toward understeer as it is more predictable for everyday drivers.'},
+];
+
+var qAnswers=new Array(quizData.length).fill(null), qOk=0;
+
+function initQuiz(){
+  var c=document.getElementById('quizContainer');c.innerHTML='';
+  quizData.forEach(function(item,qi){
+    var card=document.createElement('div');card.className='q-card';
+    var opts=item.opts.map(function(o,oi){return '<button class="q-opt" id="q'+qi+'o'+oi+'" onclick="answerQuiz('+qi+','+oi+')">'+o+'</button>';}).join('');
+    card.innerHTML='<div class="q-num">Question '+(qi+1)+' of 10</div><div class="q-text">'+item.q+'</div><div class="q-opts">'+opts+'</div><div id="q-fb-'+qi+'" class="q-fb"></div>';
+    c.appendChild(card);
+  });
+}
+
+function answerQuiz(qi,oi){
+  if(qAnswers[qi]!==null) return;
+  qAnswers[qi]=oi;
+  var item=quizData[qi];var ok=(oi===item.ans);if(ok)qOk++;
+  for(var i=0;i<item.opts.length;i++){
+    var btn=document.getElementById('q'+qi+'o'+i);btn.disabled=true;
+    if(i===item.ans)btn.classList.add('correct');
+    else if(i===oi&&!ok)btn.classList.add('wrong');
+  }
+  var fb=document.getElementById('q-fb-'+qi);
+  fb.className='q-fb show '+(ok?'good':'bad');
+  fb.textContent=(ok?'Correct. ':'Not quite. ')+item.exp;
+  ST.quizScore=qOk;
+  var done=qAnswers.filter(function(a){return a!==null;}).length;
+  document.getElementById('quizScoreDisplay').textContent=qOk+' / '+done;
+  document.getElementById('quizProgressBar').style.width=Math.round((done/10)*100)+'%';
+}
+
+function saveReflect(){
+  document.getElementById('savedMsg').style.display='inline';
+  setTimeout(function(){document.getElementById('savedMsg').style.display='none';},2500);
+  document.getElementById('finalSummary').style.display='block';
+  document.getElementById('sumQuiz').textContent=ST.quizScore+'/10';
+  document.getElementById('sumScenario').textContent=ST.scenarioScore+'/5';
+  var total=ST.quizScore+ST.scenarioScore;
+  document.getElementById('sumTotal').textContent=total+'/15';
+  var pct=Math.round((total/15)*100);
+  var msg=pct>=80?'Excellent work — you have demonstrated a strong understanding of how steering, suspension, alignment, and tyres interact as a complete system. You are well prepared for further study or workshop application.':pct>=60?'Good effort on a challenging capstone lesson. Review the system map and any case studies you found difficult — understanding the connections between systems is what separates good technicians from great ones.':'Keep working at it — this is the hardest lesson in the unit. Revisit the knowledge organiser and the system map, then try the case studies again.';
+  document.getElementById('sumFeedback').textContent='This lesson: '+total+' / 15 ('+pct+'%). '+msg;
+  document.getElementById('finalSummary').scrollIntoView({behavior:'smooth'});
+}
+
+initScenarios(); initQuiz(); updateBav();
+</script>
+</body>
+</html>
